@@ -15,16 +15,44 @@ function question(prompt) {
 
 async function fetchWebPageTitle(url) {
   return new Promise(resolve => {
-    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 8000 }, res => {
+    const req = https.get(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      timeout: 8000,
+      rejectUnauthorized: false,
+    }, res => {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        res.resume();
+        resolve(null);
+        return;
+      }
       let data = '';
-      res.on('data', c => { data += c; if (data.length > 50000) res.destroy(); });
+      res.on('data', c => { data += c; if (data.length > 50000) req.destroy(); });
       res.on('end', () => {
         const m = data.match(/<title[^>]*>([^<]+)<\/title>/i);
         resolve(m ? m[1].trim() : null);
       });
       res.on('error', () => resolve(null));
-    }).on('error', () => resolve(null));
+    });
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
   });
+}
+
+/** 从 URL 提取可读的 fallback 标题 */
+function urlFallbackTitle(url) {
+  try {
+    const u = new URL(url);
+    // 取 hostname + 路径最后一段
+    let name = u.hostname.replace(/^www\./, '');
+    const pathParts = u.pathname.split('/').filter(Boolean);
+    if (pathParts.length) {
+      const last = decodeURIComponent(pathParts[pathParts.length - 1].replace(/\.[^.]+$/, ''));
+      if (last && last.length < 40) name += ' / ' + last;
+    }
+    return name;
+  } catch {
+    return url.substring(0, 50);
+  }
 }
 
 async function autoFetch(url) {
@@ -67,14 +95,23 @@ async function main() {
   let tags = optTags ? optTags.split(',').map(s => s.trim()).filter(Boolean) : [];
   let notes = optNotes || '';
   let status = optStatus || '收藏待研究';
+  let source = fetched?.source || '网页';
+
+  // 如果取不到标题，用 URL 生成 fallback
+  if (!title) {
+    const fallback = urlFallbackTitle(url);
+    if (interactive && !jsonOutput) {
+      const input = await question(`标题 (留空用 "${fallback}"): `);
+      title = input || fallback;
+    } else {
+      title = fallback;
+    }
+    if (source === '网页' && !fetched) source = '链接';
+  }
 
   // 交互式补全
   if (interactive && !jsonOutput) {
-    if (!title) {
-      title = await question('标题: ');
-    } else {
-      console.log('标题:', title);
-    }
+    console.log('标题:', title);
 
     if (!tags.length) {
       const tagInput = await question('标签 (逗号分隔，如 "工具,UE5"): ');
@@ -88,11 +125,6 @@ async function main() {
     if (statusInput) status = statusInput;
   }
 
-  if (!title) {
-    console.error('错误: 标题不能为空');
-    process.exit(1);
-  }
-
   // 生成 ID 并写入 DB
   const id = generateId(title);
   getDb();
@@ -102,7 +134,7 @@ async function main() {
     id,
     title,
     url: url,
-    source: fetched?.source || '网页',
+    source: source,
     creator: fetched?.creator || null,
     description: fetched?.description || null,
     website: fetched?.website || null,
