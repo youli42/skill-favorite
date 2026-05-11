@@ -84,17 +84,17 @@ function build() {
 <title>收藏管理</title>
 <style>
   :root {
-    --bg: #f5f5f5;
-    --card-bg: #fff;
-    --text: #1a1a1a;
-    --text-secondary: #666;
-    --border: #e0e0e0;
-    --primary: #4f46e5;
-    --primary-light: #eef2ff;
-    --tag-bg: #f0f0f0;
+    --bg: #0f0f0f;
+    --card-bg: #1a1a1a;
+    --text: #e5e5e5;
+    --text-secondary: #888;
+    --border: #2a2a2a;
+    --primary: #818cf8;
+    --primary-light: #1e1e3a;
+    --tag-bg: #2a2a2a;
     --radius: 12px;
-    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
-    --shadow-lg: 0 10px 25px rgba(0,0,0,0.12);
+    --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -127,22 +127,22 @@ function build() {
   .main { flex: 1; padding: 24px 32px; max-width: calc(100% - 240px); }
   .search-bar { margin-bottom: 24px; display: flex; gap: 12px; align-items: center; }
   .search-bar input { flex: 1; max-width: 400px; padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; transition: border 0.15s; }
-  .search-bar input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+  .search-bar input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(129,140,248,0.15); }
   .search-bar .result-count { font-size: 13px; color: var(--text-secondary); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .card { background: var(--card-bg); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
   .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--primary); }
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .card-source { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--tag-bg); color: var(--text-secondary); }
-  .card-source.bilibili { background: #fb7299; color: white; }
-  .card-source.github { background: #24292f; color: white; }
-  .card-source.youtube { background: #ff0000; color: white; }
+  .card-source.bilibili { background: #fb7299; color: #fff; }
+  .card-source.github { background: #3b82f6; color: #fff; }
+  .card-source.youtube { background: #ff0000; color: #fff; }
   .card-status { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--tag-bg); }
-  .status-收藏待研究 { background: #fef3c7; color: #92400e; }
-  .status-研究中 { background: #dbeafe; color: #1e40af; }
-  .status-已看 { background: #d1fae5; color: #065f46; }
-  .status-搁置 { background: #f3f4f6; color: #6b7280; }
-  .status-已归档 { background: #f3f4f6; color: #9ca3af; }
+  .status-收藏待研究 { background: #3a2e00; color: #fbbf24; }
+  .status-研究中 { background: #0a2e4a; color: #60a5fa; }
+  .status-已看 { background: #0a2e1a; color: #34d399; }
+  .status-搁置 { background: #1a1a1a; color: #9ca3af; }
+  .status-已归档 { background: #1a1a1a; color: #6b7280; }
   .card-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; line-height: 1.4; }
   .card-creator { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
   .card-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -151,7 +151,7 @@ function build() {
   .tag:hover { background: var(--primary); color: white; }
   .card-rating { margin-top: 6px; font-size: 14px; color: #f59e0b; }
   .empty-hint { color: var(--text-secondary); font-size: 13px; padding: 8px 0; }
-  .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 1000; justify-content: center; align-items: flex-start; padding: 40px 20px; overflow-y: auto; }
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 1000; justify-content: center; align-items: flex-start; padding: 40px 20px; overflow-y: auto; }
   .modal-overlay.active { display: flex; }
   .modal { background: var(--card-bg); border-radius: var(--radius); max-width: 700px; width: 100%; padding: 32px; box-shadow: var(--shadow-lg); position: relative; animation: modalIn 0.2s ease-out; }
   @keyframes modalIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }

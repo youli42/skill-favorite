@@ -300,10 +300,12 @@ export function getAllTags() {
 export function addJournalEntry(itemId, content, icon = '📝', date = null) {
   const db = getDb();
   const entryDate = date || new Date().toISOString().slice(0, 10);
-  db.prepare(`
-    INSERT OR IGNORE INTO journal_entries (item_id, date, icon, content)
+  const result = db.prepare(`
+    INSERT INTO journal_entries (item_id, date, icon, content)
     VALUES (?, ?, ?, ?)
+    ON CONFLICT(item_id, date, content) DO NOTHING
   `).run(itemId, entryDate, icon, content);
+  return result.changes > 0; // true=实际写入, false=被 UNIQUE 约束拦截
 }
 
 export function getJournalEntries(itemId = null, limit = 50) {

@@ -5,3 +5,4 @@ dist/
 data.db
 data.db-journal
 docs/
+log/提示词.md

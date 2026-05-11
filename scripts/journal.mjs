@@ -50,12 +50,6 @@ function main() {
   }
 
   // 添加记录
-  const contentIdx = args.findIndex((a, i) => {
-    if (a === id) return false;
-    if (a.startsWith('--')) return false;
-    if (i === args.length - 1 || args[i+1]?.startsWith('--')) return true;
-    return false;
-  });
   const content = args.find((a, i) => {
     if (a.startsWith('--')) return false;
     const idIdx = args.indexOf(id);
@@ -67,12 +61,15 @@ function main() {
     process.exit(1);
   }
 
-  addJournalEntry(id, content, icon, date);
+  const added = addJournalEntry(id, content, icon, date);
 
   if (jsonOutput) {
-    console.log(JSON.stringify({ added: true, item_id: id, content, icon }));
-  } else {
+    console.log(JSON.stringify({ added, item_id: id, content, icon }));
+  } else if (added) {
     console.log(`✓ 已添加记录到 ${item.title}`);
+    console.log(`  ${icon} ${content}`);
+  } else {
+    console.log(`⚠ 跳过重复记录（今天已有相同内容）`);
     console.log(`  ${icon} ${content}`);
   }
 }
