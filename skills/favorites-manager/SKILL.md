@@ -24,10 +24,14 @@ node scripts/add.mjs <url> --json --no-interactive
 ```bash
 node scripts/list.mjs [--tag 工具] [--source B站] [--status 收藏待研究] [--search 关键词] --json
 node scripts/show.mjs <id> --json
-node scripts/edit.mjs <id> --status "已看" --json
+node scripts/edit.mjs <id> --status "已看" --json               # 单条编辑
+node scripts/edit.mjs --all --status "已看" --json               # 批量编辑全部
+node scripts/edit.mjs --tag 工具 --add-tag "AI" --json           # 按筛选批量编辑
 node scripts/rm.mjs <id> --force
 node scripts/journal.mjs <id> "内容" --icon "📺"
-node scripts/build.mjs                              # 数据变更后执行
+node scripts/link.mjs add <idA> <idB> --relation "相关"          # 添加关联
+node scripts/link.mjs list <id>                                   # 查看关联
+node scripts/build.mjs                                            # 数据变更后执行
 node scripts/export.mjs --format json
 ```
 

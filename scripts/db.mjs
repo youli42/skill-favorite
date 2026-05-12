@@ -347,6 +347,16 @@ export function getItemLinks(itemId) {
   `).all(itemId, itemId, itemId);
 }
 
+export function deleteItemLink(itemIdA, itemIdB, relation = null) {
+  const db = getDb();
+  const [a, b] = itemIdA < itemIdB ? [itemIdA, itemIdB] : [itemIdB, itemIdA];
+  if (relation) {
+    db.prepare(`DELETE FROM item_links WHERE item_id_a = ? AND item_id_b = ? AND relation = ?`).run(a, b, relation);
+  } else {
+    db.prepare(`DELETE FROM item_links WHERE item_id_a = ? AND item_id_b = ?`).run(a, b);
+  }
+}
+
 // ============================================================
 // 任务
 // ============================================================
