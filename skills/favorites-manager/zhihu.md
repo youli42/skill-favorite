@@ -19,17 +19,24 @@
 
 ## Cookie 依赖
 
-**需要登录 Cookie**。Cookie 存储按优先级：
+**需要登录 Cookie** 才能获取知乎内容详情。Cookie 文件位置（按优先级）：
 
-1. 环境变量 `CN_ACCESS_COOKIE`
-2. 环境变量 `CN_ACCESS_COOKIE_FILE`
-3. 默认路径 `workspace/.env/cookie-zhihu`
+1. 环境变量 `CN_ACCESS_COOKIE`（直接指定 Cookie 字符串）
+2. 环境变量 `CN_ACCESS_COOKIE_FILE`（指向自定义 Cookie 文件）
+3. **默认路径** `workspace/.env/cookie-zhihu`（推荐）
 
-更新 Cookie：
+Cookie 文件格式为一行 Cookie 字符串，如：
+```
+d_c0=xxx; z_c0=xxx; __zse_ck=xxx; SESSIONID=xxx
+```
+
+更新 Cookie 命令：
 ```bash
 cat > /opencode/Claw/Jarvis/workspace/.env/cookie-zhihu
 # 粘贴新 Cookie，Ctrl+D 保存
 ```
+
+> ⚠️ `workspace/.env/` 目录不在 git 中，Cookie 文件不会提交到仓库。
 
 ## 降级行为
 
