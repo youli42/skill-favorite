@@ -47,7 +47,7 @@ function build() {
   // 卡片 HTML（静态渲染）
   const itemCards = items.map(item => {
     const tagsHtml = (item.tags || []).map(t =>
-      `<span class="tag" data-tag="${esc(t)}">${esc(t)}</span>`
+      `<span class="tag" onclick="event.stopPropagation();filterByTag('${esc(t)}');return false">${esc(t)}</span>`
     ).join('');
     const statusLabel = item.status || '收藏待研究';
 
