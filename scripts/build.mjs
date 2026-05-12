@@ -7,6 +7,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SOURCE_CLASS = { 'B站': 'bilibili', 'GitHub': 'github', '知乎': 'zhihu', 'YouTube': 'youtube' };
+function sourceClass(s) { return SOURCE_CLASS[s] || (s || 'other').toLowerCase(); }
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const OUT_FILE = path.join(DIST_DIR, 'index.html');
 
@@ -53,7 +55,7 @@ function build() {
 
     return `<div class="card" data-id="${esc(item.id)}" data-tags="${esc((item.tags || []).join(','))}" data-source="${esc(item.source || '')}" data-status="${esc(statusLabel)}" onclick="showDetail('${esc(item.id)}')">
       <div class="card-header">
-        <span class="card-source ${esc((item.source || 'other').toLowerCase())}">${esc(item.source || '其他')}</span>
+        <span class="card-source ${esc(sourceClass(item.source))}">${esc(item.source || '其他')}</span>
         <span class="card-status status-${esc(statusLabel)}">${esc(statusLabel)}</span>
       </div>
       <h3 class="card-title">${esc(item.title)}</h3>
@@ -135,7 +137,8 @@ function build() {
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .card-source { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--tag-bg); color: var(--text-secondary); }
   .card-source.bilibili { background: #fb7299; color: #fff; }
-  .card-source.github { background: #3b82f6; color: #fff; }
+  .card-source.github { background: #6b7280; color: #fff; }
+  .card-source.zhihu { background: #1772f6; color: #fff; }
   .card-source.youtube { background: #ff0000; color: #fff; }
   .card-status { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--tag-bg); }
   .status-收藏待研究 { background: #3a2e00; color: #fbbf24; }
@@ -270,7 +273,7 @@ function showDetail(id) {
     '<button class="modal-close" onclick="closeDetail()">&times;</button>' +
     '<h2>' + esc(item.title) + '</h2>' +
     '<div class="modal-meta">' +
-      '<span class="card-source ' + esc((item.source||'other').toLowerCase()) + '">' + esc(item.source||'其他') + '</span>' +
+      '<span class="card-source ' + esc(sourceClass(item.source)) + '">' + esc(item.source||'其他') + '</span>' +
       '<span class="card-status status-' + esc(item.status||'收藏待研究') + '">' + esc(item.status||'收藏待研究') + '</span>' +
     '</div>' +
     '<div class="modal-section"><h3>基本信息</h3>' +
