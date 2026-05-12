@@ -1,8 +1,8 @@
 // ============================================================
-// add.mjs — 添加新收藏
+// add.mjs — 添加收藏
 // 用法: node scripts/add.mjs <url> [选项]
 // ============================================================
-import { getDb, ensureFtsTriggers, addItem, setTags, addJournalEntry, generateId, ensureUniqueId } from './db.mjs';
+import { getDb, ensureFtsTriggers, addItem, setTags, addJournalEntry, generateSlug, ensureUniqueSlug } from './db.mjs';
 import { isBilibiliUrl, fetchBilibiliInfo } from './fetchers/bilibili.mjs';
 import { isGithubUrl, fetchGithubInfo } from './fetchers/github.mjs';
 import { isZhihuUrl, fetchZhihuInfo } from './fetchers/zhihu.mjs';
@@ -17,15 +17,9 @@ function question(prompt) {
 async function fetchWebPageTitle(url) {
   return new Promise(resolve => {
     const req = https.get(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0' },
-      timeout: 8000,
-      rejectUnauthorized: false,
+      headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 8000, rejectUnauthorized: false,
     }, res => {
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        res.resume();
-        resolve(null);
-        return;
-      }
+      if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); resolve(null); return; }
       let data = '';
       res.on('data', c => { data += c; if (data.length > 50000) req.destroy(); });
       res.on('end', () => {
@@ -39,47 +33,36 @@ async function fetchWebPageTitle(url) {
   });
 }
 
-/** 从 URL 提取可读的 fallback 标题 */
 function urlFallbackTitle(url) {
   try {
     const u = new URL(url);
-    // 取 hostname + 路径最后一段
     let name = u.hostname.replace(/^www\./, '');
-    const pathParts = u.pathname.split('/').filter(Boolean);
-    if (pathParts.length) {
-      const last = decodeURIComponent(pathParts[pathParts.length - 1].replace(/\.[^.]+$/, ''));
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts.length) {
+      const last = decodeURIComponent(parts[parts.length - 1].replace(/\.[^.]+$/, ''));
       if (last && last.length < 40) name += ' / ' + last;
     }
     return name;
-  } catch {
-    return url.substring(0, 50);
-  }
+  } catch { return url.substring(0, 50); }
 }
 
 async function autoFetch(url) {
   if (isBilibiliUrl(url)) return await fetchBilibiliInfo(url);
   if (isGithubUrl(url)) return await fetchGithubInfo(url);
   if (isZhihuUrl(url)) return await fetchZhihuInfo(url);
-
-  // 普通网页：只抓标题
   const title = await fetchWebPageTitle(url);
   if (title) return { title, source: '网页' };
   return null;
 }
 
-// ============================================================
 async function main() {
   const args = process.argv.slice(2);
   const urlIndex = args.findIndex(a => a.startsWith('http'));
   if (urlIndex === -1) {
     console.log('用法: node scripts/add.mjs <url> [选项]');
-    console.log('选项:');
-    console.log('  --title     "标题"          手动指定标题');
-    console.log('  --tags      "UE5,Houdini"   直接指定标签');
-    console.log('  --notes     "..."           笔记');
-    console.log('  --status    "研究中"         设置状态');
-    console.log('  --json                       JSON 输出（供 AI 解析）');
-    console.log('  --no-interactive             不交互，仅靠参数');
+    console.log('  --title "标题"    --tags "UE5,Houdini"');
+    console.log('  --notes "..."     --status "研究中"');
+    console.log('  --json --no-interactive');
     process.exit(1);
   }
 
@@ -91,7 +74,6 @@ async function main() {
   const jsonOutput = args.includes('--json');
   const interactive = !args.includes('--no-interactive');
 
-  // 自动抓取
   let fetched = await autoFetch(url);
   let title = optTitle || fetched?.title || '';
   let tags = optTags ? optTags.split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -99,75 +81,63 @@ async function main() {
   let status = optStatus || '收藏待研究';
   let source = fetched?.source || '网页';
 
-  // 如果取不到标题，用 URL 生成 fallback
   if (!title) {
-    const fallback = urlFallbackTitle(url);
+    const fb = urlFallbackTitle(url);
     if (interactive && !jsonOutput) {
-      const input = await question(`标题 (留空用 "${fallback}"): `);
-      title = input || fallback;
-    } else {
-      title = fallback;
-    }
+      const input = await question(`标题 (留空用 "${fb}"): `);
+      title = input || fb;
+    } else { title = fb; }
     if (source === '网页' && !fetched) source = '链接';
   }
 
-  // 交互式补全
   if (interactive && !jsonOutput) {
     console.log('标题:', title);
-
     if (!tags.length) {
-      const tagInput = await question('标签 (逗号分隔，如 "工具,UE5"): ');
+      const tagInput = await question('标签 (逗号分隔): ');
       tags = tagInput.split(/[,，]/).map(s => s.trim()).filter(Boolean);
     }
-
-    const noteInput = await question('笔记 (可选，回车跳过): ');
+    const noteInput = await question('笔记 (可选): ');
     if (noteInput) notes = noteInput;
-
     const statusInput = await question(`状态 (默认: ${status}): `);
     if (statusInput) status = statusInput;
   }
 
-  // 生成 ID 并写入 DB
-  // 生成唯一 ID
+  // 写入 DB：id 自增，slug 从标题生成
   const db = getDb();
-  const baseId = generateId(title);
-  const id = ensureUniqueId(db, baseId);
+  const slug = ensureUniqueSlug(db, generateSlug(title));
   ensureFtsTriggers();
 
-  addItem({
-    id,
-    title,
-    url: url,
-    source: source,
+  const newId = addItem({
+    slug,
+    title, url, source,
     creator: fetched?.creator || null,
     description: fetched?.description || null,
     website: fetched?.website || null,
     github: fetched?.github || null,
     cover_url: fetched?.cover_url || null,
     stats_json: fetched?.stats_json || null,
-    status,
-    notes: notes || null,
+    status, notes: notes || null,
   });
 
-  if (tags.length) setTags(id, tags);
-  addJournalEntry(id, `收录: ${title}`, '📥');
+  if (tags.length) setTags(newId, tags);
+  addJournalEntry(newId, `收录: ${title}`, '📥');
+
+  const item = getItem(newId);
 
   if (jsonOutput) {
-    const { getItem } = await import('./db.mjs');
-    console.log(JSON.stringify(getItem(id), null, 2));
+    console.log(JSON.stringify(item, null, 2));
   } else {
     console.log(`\n✓ 已添加: ${title}`);
-    console.log(`  ID: ${id}`);
+    console.log(`  ID: ${newId}  slug: ${slug}`);
     console.log(`  标签: ${tags.join(', ') || '(无)'}`);
     console.log(`  状态: ${status}`);
-    console.log('\n  查看: node scripts/show.mjs ' + id);
+    console.log(`\n  查看: node scripts/show.mjs ${newId}`);
   }
 }
 
 function extractArg(args, name) {
   const idx = args.indexOf(name);
   if (idx !== -1 && idx + 1 < args.length) return args[idx + 1];
-  // 也支持 --name=value
   const eq = args.find(a => a.startsWith(name + '='));
   if (eq) return eq.slice(name.length + 1);
   return null;

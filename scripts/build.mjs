@@ -1,7 +1,7 @@
 // ============================================================
 // build.mjs — 从 DB 生成静态前端 dist/index.html
 // ============================================================
-import { getDb, ensureFtsTriggers, getAllItems, getAllTags, getJournalEntries, getItemLinks, getTasks } from './db.mjs';
+import { getDb, getAllItems, getAllTags, getJournalEntries, getItemLinks, getTasks } from './db.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -10,14 +10,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const OUT_FILE = path.join(DIST_DIR, 'index.html');
 
-function escapeHtml(str) {
-  if (!str) return '';
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+function esc(s) {
+  if (!s && s !== 0) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function build() {
-  ensureFtsTriggers();
   const db = getDb();
 
   // 读取全部数据
@@ -48,18 +47,18 @@ function build() {
   // 卡片 HTML（静态渲染）
   const itemCards = items.map(item => {
     const tagsHtml = (item.tags || []).map(t =>
-      `<span class="tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`
+      `<span class="tag" data-tag="${esc(t)}">${esc(t)}</span>`
     ).join('');
     const statusLabel = item.status || '收藏待研究';
 
-    return `<div class="card" data-id="${escapeHtml(item.id)}" data-tags="${escapeHtml((item.tags || []).join(','))}" data-source="${escapeHtml(item.source || '')}" data-status="${escapeHtml(statusLabel)}" onclick="showDetail('${escapeHtml(item.id)}')">
+    return `<div class="card" data-id="${esc(item.id)}" data-tags="${esc((item.tags || []).join(','))}" data-source="${esc(item.source || '')}" data-status="${esc(statusLabel)}" onclick="showDetail('${esc(item.id)}')">
       <div class="card-header">
-        <span class="card-source ${escapeHtml((item.source || 'other').toLowerCase())}">${escapeHtml(item.source || '其他')}</span>
-        <span class="card-status status-${escapeHtml(statusLabel)}">${escapeHtml(statusLabel)}</span>
+        <span class="card-source ${esc((item.source || 'other').toLowerCase())}">${esc(item.source || '其他')}</span>
+        <span class="card-status status-${esc(statusLabel)}">${esc(statusLabel)}</span>
       </div>
-      <h3 class="card-title">${escapeHtml(item.title)}</h3>
-      ${item.creator ? `<div class="card-creator">${escapeHtml(item.creator)}</div>` : ''}
-      ${item.description ? `<div class="card-desc">${escapeHtml(item.description)}</div>` : ''}
+      <h3 class="card-title">${esc(item.title)}</h3>
+      ${item.creator ? `<div class="card-creator">${esc(item.creator)}</div>` : ''}
+      ${item.description ? `<div class="card-desc">${esc(item.description)}</div>` : ''}
       <div class="card-tags">${tagsHtml}</div>
       ${item.rating > 0 ? `<div class="card-rating">${'★'.repeat(item.rating)}</div>` : ''}
     </div>`;
@@ -67,13 +66,13 @@ function build() {
 
   // 侧边栏
   const tagListHtml = tags.map(t =>
-    `<li><a href="#" onclick="filterByTag('${escapeHtml(t.name)}');return false">${escapeHtml(t.name)} <span class="count">${t.count}</span></a></li>`
+    `<li><a href="#" onclick="filterByTag('${esc(t.name)}');return false">${esc(t.name)} <span class="count">${t.count}</span></a></li>`
   ).join('\n');
   const sourceListHtml = sources.map(s =>
-    `<li><a href="#" onclick="filterBySource('${escapeHtml(s)}');return false">${escapeHtml(s)}</a></li>`
+    `<li><a href="#" onclick="filterBySource('${esc(s)}');return false">${esc(s)}</a></li>`
   ).join('\n');
   const statusListHtml = statuses.map(s =>
-    `<li><a href="#" onclick="filterByStatus('${escapeHtml(s)}');return false">${escapeHtml(s)}</a></li>`
+    `<li><a href="#" onclick="filterByStatus('${esc(s)}');return false">${esc(s)}</a></li>`
   ).join('\n');
 
   const html = `<!DOCTYPE html>
