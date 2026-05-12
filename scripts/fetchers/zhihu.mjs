@@ -4,8 +4,12 @@
 // ============================================================
 import { execSync } from 'child_process';
 import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CN_ACCESS_SCRIPT = '/root/.claude/skills/cn-site-cookie-access/scripts/cn_access.mjs';
+const DEFAULT_COOKIE_FILE = path.resolve(__dirname, '..', '..', '..', '.env', 'cookie-zhihu');
 
 const ZHIHU_ANSWER_REGEX = /zhihu\.com\/question\/(\d+)\/answer\/(\d+)/;
 const ZHIHU_QUESTION_REGEX = /zhihu\.com\/question\/(\d+)/;
@@ -47,17 +51,25 @@ export async function fetchZhihuInfo(url) {
 
 async function tryFetchWithCookies(url) {
   if (!fs.existsSync(CN_ACCESS_SCRIPT)) return null;
-  const cookie = process.env.CN_ACCESS_COOKIE;
-  if (!cookie) return null;
 
-  try {
-    return execSync(
-      `node ${CN_ACCESS_SCRIPT} --url "${url}" --cookie "${cookie}" --output html --headless true --stealth basic --timeout 15000 --verbose false`,
-      { timeout: 20000, encoding: 'utf-8', maxBuffer: 1024 * 1024 }
-    );
-  } catch {
-    const cookieFile = process.env.CN_ACCESS_COOKIE_FILE;
-    if (!cookieFile) return null;
+  // Cookie 来源：env 变量 > env 变量指定的文件 > 默认路径
+  let cookie = process.env.CN_ACCESS_COOKIE;
+  let cookieFile = process.env.CN_ACCESS_COOKIE_FILE;
+
+  if (!cookie && !cookieFile && fs.existsSync(DEFAULT_COOKIE_FILE)) {
+    cookieFile = DEFAULT_COOKIE_FILE;
+  }
+
+  if (cookie) {
+    try {
+      return execSync(
+        `node ${CN_ACCESS_SCRIPT} --url "${url}" --cookie "${cookie}" --output html --headless true --stealth basic --timeout 15000 --verbose false`,
+        { timeout: 20000, encoding: 'utf-8', maxBuffer: 1024 * 1024 }
+      );
+    } catch { /* fall through to cookie-file */ }
+  }
+
+  if (cookieFile && fs.existsSync(cookieFile)) {
     try {
       return execSync(
         `node ${CN_ACCESS_SCRIPT} --url "${url}" --cookie-file "${cookieFile}" --output html --headless true --stealth basic --timeout 15000 --verbose false`,
@@ -65,6 +77,8 @@ async function tryFetchWithCookies(url) {
       );
     } catch { return null; }
   }
+
+  return null;
 }
 
 function parseZhihuHtml(html, url, type) {
