@@ -58,6 +58,7 @@ function build() {
       </div>
       <h3 class="card-title">${esc(item.title)}</h3>
       ${item.creator ? `<div class="card-creator">${esc(item.creator)}</div>` : ''}
+      ${item.notes ? `<div class="card-desc">${esc(item.notes)}</div>` : ''}
       ${item.description ? `<div class="card-desc">${esc(item.description)}</div>` : ''}
       <div class="card-tags">${tagsHtml}</div>
       ${item.rating > 0 ? `<div class="card-rating">${'★'.repeat(item.rating)}</div>` : ''}
