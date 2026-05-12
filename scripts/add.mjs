@@ -2,7 +2,7 @@
 // add.mjs — 添加新收藏
 // 用法: node scripts/add.mjs <url> [选项]
 // ============================================================
-import { getDb, ensureFtsTriggers, addItem, setTags, addJournalEntry, generateId } from './db.mjs';
+import { getDb, ensureFtsTriggers, addItem, setTags, addJournalEntry, generateId, ensureUniqueId } from './db.mjs';
 import { isBilibiliUrl, fetchBilibiliInfo } from './fetchers/bilibili.mjs';
 import { isGithubUrl, fetchGithubInfo } from './fetchers/github.mjs';
 import { isZhihuUrl, fetchZhihuInfo } from './fetchers/zhihu.mjs';
@@ -128,8 +128,10 @@ async function main() {
   }
 
   // 生成 ID 并写入 DB
-  const id = generateId(title);
-  getDb();
+  // 生成唯一 ID
+  const db = getDb();
+  const baseId = generateId(title);
+  const id = ensureUniqueId(db, baseId);
   ensureFtsTriggers();
 
   addItem({

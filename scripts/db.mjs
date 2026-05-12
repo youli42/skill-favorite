@@ -102,6 +102,11 @@ function _initSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_item_tasks_item ON item_tasks(item_id);
     CREATE INDEX IF NOT EXISTS idx_item_links_a ON item_links(item_id_a);
     CREATE INDEX IF NOT EXISTS idx_item_links_b ON item_links(item_id_b);
+
+    -- 删 item_tags 时自动清理孤儿标签
+    CREATE TRIGGER IF NOT EXISTS item_tags_ad AFTER DELETE ON item_tags BEGIN
+      DELETE FROM tags WHERE id = OLD.tag_id AND NOT EXISTS (SELECT 1 FROM item_tags WHERE tag_id = OLD.tag_id);
+    END;
   `);
 
   // FTS5 全文搜索（单独处理，因为 VIRTUAL TABLE 不能包在 IF NOT EXISTS 里）
@@ -398,11 +403,25 @@ export function getTasks(itemId = null, status = null) {
 // ============================================================
 
 export function generateId(title) {
-  return title
+  // 生成简短可读的 ID，最长 30 字符
+  const slug = title
     .toLowerCase()
     .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-')
     .replace(/^-|-$/g, '')
-    .substring(0, 60);
+    .substring(0, 30);
+  return slug || 'item-' + Date.now().toString(36);
+}
+
+/** 确保 ID 唯一，若冲突则加后缀 */
+export function ensureUniqueId(db, baseId) {
+  let id = baseId;
+  let counter = 2;
+  while (db.prepare('SELECT id FROM items WHERE id = ?').get(id)) {
+    const suffix = counter.toString(36);
+    id = baseId.substring(0, 30 - suffix.length - 1) + '-' + suffix;
+    counter++;
+  }
+  return id;
 }
 
 // 如果直接执行此文件，初始化数据库
