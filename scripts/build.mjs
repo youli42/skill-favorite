@@ -201,7 +201,7 @@ function build() {
 <script>
 const itemsData = ${JSON.stringify(enrichedItems)};
 
-function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+ function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function filterCards() {
   const q = document.getElementById('search').value.toLowerCase();
