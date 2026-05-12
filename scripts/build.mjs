@@ -245,7 +245,7 @@ function updateCount() {
 }
 
 function showDetail(id) {
-  const item = itemsData.find(i => i.id === id);
+  const item = itemsData.find(i => i.id === Number(id));
   if (!item) return;
 
   const statsHtml = item.stats_json ? Object.entries(item.stats_json).map(([k,v]) =>
