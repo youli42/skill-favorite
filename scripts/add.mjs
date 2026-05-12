@@ -5,6 +5,7 @@
 import { getDb, ensureFtsTriggers, addItem, setTags, addJournalEntry, generateId } from './db.mjs';
 import { isBilibiliUrl, fetchBilibiliInfo } from './fetchers/bilibili.mjs';
 import { isGithubUrl, fetchGithubInfo } from './fetchers/github.mjs';
+import { isZhihuUrl, fetchZhihuInfo } from './fetchers/zhihu.mjs';
 import https from 'https';
 import readline from 'readline';
 
@@ -58,6 +59,7 @@ function urlFallbackTitle(url) {
 async function autoFetch(url) {
   if (isBilibiliUrl(url)) return await fetchBilibiliInfo(url);
   if (isGithubUrl(url)) return await fetchGithubInfo(url);
+  if (isZhihuUrl(url)) return await fetchZhihuInfo(url);
 
   // 普通网页：只抓标题
   const title = await fetchWebPageTitle(url);
